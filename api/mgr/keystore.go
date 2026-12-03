@@ -22,6 +22,7 @@ package main
 //	POST   /api/keystore/resolve         {keys:[K…]} → {values:{K:V}}
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
 	"sort"
@@ -36,6 +37,9 @@ const keystoreFile = "keystore.json"
 var keystoreKeyRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
 
 const keystoreMaxValueBytes = 64 * 1024
+
+// Matches the UI counter (NOTE_MAX in KeystorePanel.tsx).
+const keystoreMaxNoteRunes = 500
 
 var keystoreMu sync.Mutex
 
@@ -121,7 +125,12 @@ func handleKeystore(w http.ResponseWriter, r *http.Request) {
 			httpErr(w, http.StatusBadRequest, "value is required for a new key")
 			return
 		}
-		entry.Note = strings.TrimSpace(req.Note)
+		note := strings.TrimSpace(req.Note)
+		if len([]rune(note)) > keystoreMaxNoteRunes {
+			httpErr(w, http.StatusBadRequest, fmt.Sprintf("note too long (max %d characters)", keystoreMaxNoteRunes))
+			return
+		}
+		entry.Note = note
 		entry.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 		entries[key] = entry
 		if err := writeKeystore(entries); err != nil {

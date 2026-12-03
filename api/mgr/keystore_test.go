@@ -66,6 +66,9 @@ func TestKeystoreUpdateRenameDeleteResolve(t *testing.T) {
 		t.Fatalf("new key without value: got %d, want 400", code)
 	}
 	keystoreCall(t, handleKeystore, "POST", "/api/keystore", `{"key":"A","value":"v1","note":"first"}`)
+	if code, _, _ := keystoreCall(t, handleKeystore, "POST", "/api/keystore", `{"key":"A","note":"`+strings.Repeat("长", 501)+`"}`); code != 400 {
+		t.Fatalf("note over 500 chars: got %d, want 400", code)
+	}
 
 	// Note-only update keeps the stored value.
 	keystoreCall(t, handleKeystore, "POST", "/api/keystore", `{"key":"A","note":"second"}`)
