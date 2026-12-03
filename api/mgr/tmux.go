@@ -574,7 +574,7 @@ func handleCreatePane(w http.ResponseWriter, r *http.Request) {
 	}
 	token := getToken(r)
 
-	useCustomGateway := true
+	useCustomGateway := defaultUseCustomGateway(req.AgentType)
 	if req.UseCustomGateway != nil {
 		useCustomGateway = *req.UseCustomGateway
 	}
@@ -1807,6 +1807,13 @@ type paneEnvOpts struct {
 
 func tmuxShellQuote(v string) string {
 	return "'" + strings.ReplaceAll(v, "'", "'\\''") + "'"
+}
+
+// defaultUseCustomGateway is the gateway setting for a new agent whose
+// request does not say: Claude and Codex default to their official login,
+// everything else to the local gateway. Matches the Create Agent dialog.
+func defaultUseCustomGateway(agentType string) bool {
+	return agentType != "claude" && agentType != "codex"
 }
 
 func normalizeAgentType(agentType string) string {

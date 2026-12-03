@@ -17,6 +17,7 @@ const appState = vi.hoisted(() => ({
     { value: 'codex', label: 'Codex', description: 'Codex agent' },
     { value: 'cicy', label: 'CiCy', description: 'CiCy agent' },
     { value: 'kiro-cli', label: 'Kiro CLI', description: 'Kiro agent' },
+    { value: 'gemini', label: 'Gemini', description: 'Gemini agent' },
   ],
 }));
 
@@ -96,6 +97,31 @@ describe('<CreateAgentDialog /> local gateway toggle', () => {
     fireEvent.click(screen.getByRole('button', { name: '创建' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       agent_type: value,
+      use_custom_gateway: false,
+    })));
+  }, 15_000);
+});
+
+describe('<CreateAgentDialog /> gateway default per agent type', () => {
+  const gatewayOn = () => document.querySelector('[data-id="create-agent-dialog-use-custom-gateway-toggle"]')?.className.includes('bg-blue-600');
+  const pick = (text: string) => {
+    const opts = document.querySelector('[data-id="create-agent-dialog-agent-type-options"]')!;
+    const el = Array.from(opts.querySelectorAll('button, [role="option"], [role="radio"]')).find((n) => n.textContent?.includes(text));
+    fireEvent.click(el as HTMLElement);
+  };
+
+  it('defaults Claude and Codex to no gateway, others to the gateway', async () => {
+    const onSubmit = vi.fn();
+    render(<CreateAgentDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await waitFor(() => expect(document.querySelector('[data-id="create-agent-dialog-agent-type-options"]')).toBeInTheDocument());
+    expect(gatewayOn()).toBe(false); // first option is Codex
+    pick('Gemini');
+    expect(gatewayOn()).toBe(true);
+    pick('Codex');
+    expect(gatewayOn()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: '创建' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      agent_type: 'codex',
       use_custom_gateway: false,
     })));
   }, 15_000);

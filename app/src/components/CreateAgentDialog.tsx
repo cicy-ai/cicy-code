@@ -46,6 +46,12 @@ interface Props {
 // picked by the user (e.g. the per-agent progress helper, api/mgr/agent_progress.go).
 const HIDDEN_CUSTOM_AGENT_SLUGS = new Set(['progress-helper']);
 
+// Claude and Codex default to their own official login (no local gateway);
+// other gateway-capable types default to the gateway. The user can still flip it.
+export function defaultUseCustomGateway(agentType: string): boolean {
+  return agentType !== 'claude' && agentType !== 'codex';
+}
+
 const DEFAULT_VALUES: CreateAgentValues = {
   title: '',
   agent_type: '',
@@ -98,9 +104,11 @@ export default function CreateAgentDialog({
 
   useEffect(() => {
     if (!open) return;
+    const initialType = initialValues?.agent_type || agentTypeOptions[0]?.value || 'claude';
     setValues({
       ...DEFAULT_VALUES,
       agent_type: agentTypeOptions[0]?.value || 'claude',
+      use_custom_gateway: defaultUseCustomGateway(initialType),
       lang: (i18n.language || '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en', // default to the current browser/UI language
       ...initialValues,
     });
@@ -203,7 +211,7 @@ export default function CreateAgentDialog({
               options={visibleAgentTypeOptions}
               onChange={(agentType) => {
                 if (agentTypeLocked) return;
-                set({ agent_type: agentType });
+                set({ agent_type: agentType, use_custom_gateway: defaultUseCustomGateway(agentType) });
               }}
               dataId="create-agent-dialog-agent-type-options"
               optionDataIdPrefix="create-agent-dialog-agent-type"
