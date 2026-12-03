@@ -11,6 +11,7 @@ import { clearAgentSendTarget, getAgentSendTarget, setAgentSendTarget } from '..
 import { cn, copyToClipboard } from '../../lib/utils';
 import { normalizeAgentType } from '../../lib/agentType';
 import { getBottomOverlayTop, subscribeBottomOverlay } from '../../lib/bottomOverlay';
+import { useDismiss } from '../../lib/useDismiss';
 import type { AgentLiveMetrics } from '../../lib/agentMetrics';
 import { metricsFromCurrentReply } from '../../lib/agentMetrics';
 import { ModelTag } from '../../lib/modelTag';
@@ -974,6 +975,8 @@ export default function ProjectsPanel({ agents, statuses = {}, topRightControls,
   }, []);
   const [cardOrder, setCardOrder] = useState<string[]>([]);
   const [minimizedMenuOpen, setMinimizedMenuOpen] = useState(false);
+  const minimizedRef = useRef<HTMLDivElement | null>(null);
+  useDismiss(minimizedMenuOpen, minimizedRef, () => setMinimizedMenuOpen(false));
   const [canvasSize, setCanvasSize] = useState({ width: 1200, height: 800 });
   const [dockHeight, setDockHeight] = useState(0);
   const liveMetrics = useMemo(() => {
@@ -1032,6 +1035,9 @@ export default function ProjectsPanel({ agents, statuses = {}, topRightControls,
   useEffect(() => {
     if (dockOpen) setFabOpen(false);
   }, [dockOpen]);
+
+  // Close the add-agent menu on any press outside the FAB (menu + button) or Esc.
+  useDismiss(fabOpen, fabRef, () => setFabOpen(false));
 
   useEffect(() => {
     if (!dockOpen) { setDockHeight(0); return; }
@@ -3163,7 +3169,7 @@ export default function ProjectsPanel({ agents, statuses = {}, topRightControls,
           </>
           ) : null}
           {minimizedAgents.length ? (
-            <div data-id="project-canvas-minimized" className="relative ml-1">
+            <div data-id="project-canvas-minimized" ref={minimizedRef} className="relative ml-1">
               <button
                 type="button"
                 data-id="project-canvas-minimized-toggle"

@@ -127,6 +127,28 @@ beforeEach(() => {
 });
 
 describe('<ProjectsPanel /> floating action button', () => {
+  it('closes the add-agent menu on an outside press or Esc, but not on a press inside it', async () => {
+    render(<ProjectsPanel agents={[]} onOpenAgent={vi.fn()} onCreateAgent={vi.fn()} />);
+    const button = await waitFor(() => {
+      const node = document.querySelector('[data-id="project-add-agent"]');
+      if (!node) throw new Error('FAB did not render');
+      return node as HTMLElement;
+    });
+    const menu = () => document.querySelector('[data-id="project-fab-menu"]') as HTMLElement;
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.pointerDown(menu());
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.pointerDown(document.body);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  }, 15_000);
+
   it('passes the current Project identity when creating an Agent from the canvas', async () => {
     const onCreateAgent = vi.fn();
     api.listGroups.mockResolvedValue({ data: { groups: [
@@ -458,7 +480,12 @@ describe('<ProjectsPanel /> project view cache', () => {
     // Minimizing frees the agent's processes.
     await waitFor(() => expect(api.stopPane).toHaveBeenCalledWith(expect.stringMatching(/^w-101/)));
 
-    fireEvent.click(document.querySelector('[data-id="project-canvas-minimized-toggle"]')!);
+    const minimizedToggle = document.querySelector('[data-id="project-canvas-minimized-toggle"]') as HTMLElement;
+    fireEvent.click(minimizedToggle);
+    expect(minimizedToggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.pointerDown(document.body); // outside press closes the list
+    expect(minimizedToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(minimizedToggle);
     fireEvent.click(await screen.findByText('架构师'));
     await waitFor(() => expect(document.querySelector('[data-id="project-canvas-node-w-101"]')).toBeInTheDocument());
     expect(document.querySelector('[data-id="project-canvas-minimized-toggle"]')).not.toBeInTheDocument();
