@@ -198,8 +198,9 @@ export function sameBox(a: Box, b: Box): boolean {
   return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
 }
 
-/** The view that shows the whole canvas centred in a stage of the given size. */
-export function fitView(canvas: Box, stageW: number, stageH: number, pad = 56, maxZoom = 3): { zoom: number; x: number; y: number } {
+/** The view that shows the whole canvas centred in a stage of the given size.
+ *  Never enlarges: an image smaller than the stage stays at 100% (actual size). */
+export function fitView(canvas: Box, stageW: number, stageH: number, pad = 56, maxZoom = 1): { zoom: number; x: number; y: number } {
   if (!stageW || !stageH) return { zoom: 1, x: -canvas.x, y: -canvas.y }
   const zoom = Math.max(0.02, Math.min(maxZoom, (stageW - pad * 2) / canvas.w, (stageH - pad * 2) / canvas.h))
   return { zoom, x: (stageW - canvas.w * zoom) / 2 - canvas.x * zoom, y: (stageH - canvas.h * zoom) / 2 - canvas.y * zoom }

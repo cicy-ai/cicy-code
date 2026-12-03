@@ -282,8 +282,10 @@ describe('ImageAnnotator', () => {
     // "Fit all" covers layers that hang outside the image.
     expect(contentBounds(null, 100, 50, { baseHidden: false, shapes: [{ id: 'a', type: 'rect', x: 90, y: -20, w: 40, h: 30, color: '#fff', width: 2 }] }))
       .toEqual({ x: 0, y: -20, w: 130, h: 70 })
-    // A small image is enlarged to fill the stage, a big one shrunk; both centred.
-    expect(fitView({ x: 0, y: 0, w: 100, h: 100 }, 1000, 600).zoom).toBe(3)
+    // A small image stays at actual size (never enlarged), a big one shrunk; both centred.
+    const small = fitView({ x: 0, y: 0, w: 100, h: 100 }, 1000, 600)
+    expect(small.zoom).toBe(1)
+    expect(small).toEqual({ zoom: 1, x: 450, y: 250 })
     const big = fitView({ x: -50, y: 0, w: 2000, h: 1000 }, 1112, 612)
     expect(big.zoom).toBe(0.5)
     expect(big.x).toBe(81)
