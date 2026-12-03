@@ -36,18 +36,15 @@ interface Props {
   onSubmit: (values: CreateAgentValues) => Promise<void> | void;
   title?: string;
   submitLabel?: string;
-  emptyTitleOnAgentSelect?: string;
-  dialogClassName?: string;
-  agentTypeGridClassName?: string;
-  // When set, the dialog assumes the new pane will be bound under a master of
-  // this agent_type and shows a "继承 master 的 X.md" toggle (X is derived from
-  // the master's agent_type). When unset, the toggle is hidden.
-  masterAgentType?: string;
   initialValues?: Partial<CreateAgentValues>;
   projectTemplateLocked?: boolean;
   roleTemplateLocked?: boolean;
   agentTypeLocked?: boolean;
 }
+
+// Custom agents that are internal helpers, spawned by the system rather than
+// picked by the user (e.g. the per-agent progress helper, api/mgr/agent_progress.go).
+const HIDDEN_CUSTOM_AGENT_SLUGS = new Set(['progress-helper']);
 
 const DEFAULT_VALUES: CreateAgentValues = {
   title: '',
@@ -69,9 +66,6 @@ export default function CreateAgentDialog({
   onSubmit,
   title,
   submitLabel,
-  emptyTitleOnAgentSelect = '',
-  dialogClassName = '',
-  agentTypeGridClassName = 'grid grid-cols-1 gap-2 sm:grid-cols-2',
   initialValues,
   projectTemplateLocked = false,
   roleTemplateLocked = false,
@@ -119,7 +113,7 @@ export default function CreateAgentDialog({
     apiService.listCustomAgents()
       .then((res) => {
         const list = Array.isArray(res.data?.agents) ? res.data.agents : [];
-        setCustomOptions(list.map((ca: any) => ({
+        setCustomOptions(list.filter((ca: any) => !HIDDEN_CUSTOM_AGENT_SLUGS.has(String(ca?.slug || ''))).map((ca: any) => ({
           value: `custom:${ca.slug}`,
           label: `★ ${ca.name}`,
           description: typeof ca.body === 'string' ? ca.body.slice(0, 60) : undefined,
@@ -131,12 +125,13 @@ export default function CreateAgentDialog({
     open,
     submitting,
     values,
-    canSubmit: values.title.trim().length > 0 && values.agent_type.trim().length > 0 && !submitting,
+    canSubmit: values.agent_type.trim().length > 0 && !submitting,
   });
 
   if (!open) return null;
 
-  const canSubmit = values.title.trim().length > 0 && values.agent_type.trim().length > 0 && !submitting;
+  // Name is optional: an empty name falls back to the field label (员工名称).
+  const canSubmit = values.agent_type.trim().length > 0 && !submitting;
   const selectedAgent = mergedAgentTypeOptions.find((option) => option.value === values.agent_type) || null;
   const visibleAgentTypeOptions = agentTypeLocked
     ? mergedAgentTypeOptions.filter((option) => option.value === values.agent_type)
@@ -150,20 +145,13 @@ export default function CreateAgentDialog({
     setValues((prev) => ({ ...prev, ...patch }));
   };
 
-  const handleAgentTypeSelect = (agentType: string, agentLabel: string) => {
-    setValues((prev) => ({
-      ...prev,
-      agent_type: agentType,
-      title: prev.title.trim() ? prev.title : (emptyTitleOnAgentSelect || agentLabel),
-    }));
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
     await onSubmit({
       ...values,
-      title: values.title.trim(),
+      title: values.title.trim() || t('nameLabel'),
       use_custom_gateway: supportsLocalGateway ? values.use_custom_gateway : false,
     });
   };
@@ -173,7 +161,7 @@ export default function CreateAgentDialog({
       <div data-id="create-agent-dialog-backdrop" className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <form
         data-id="create-agent-dialog"
-        className={`relative w-[560px] max-w-[92vw] cursor-default overflow-hidden rounded-2xl border border-white/[0.08] bg-[#161618] shadow-2xl ${dialogClassName}`}
+        className={`relative w-[560px] max-w-[92vw] cursor-default overflow-hidden rounded-2xl border border-white/[0.08] bg-[#161618] shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
       >
@@ -215,17 +203,16 @@ export default function CreateAgentDialog({
               options={visibleAgentTypeOptions}
               onChange={(agentType) => {
                 if (agentTypeLocked) return;
-                const option = mergedAgentTypeOptions.find((item) => item.value === agentType);
-                handleAgentTypeSelect(agentType, (option?.label || agentType).replace(/^★\s*/, ''));
+                set({ agent_type: agentType });
               }}
               dataId="create-agent-dialog-agent-type-options"
               optionDataIdPrefix="create-agent-dialog-agent-type"
-              className={agentTypeGridClassName}
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
             />
             <div data-id="create-agent-dialog-agent-type-hint" className="mt-2 rounded-xl border border-cyan-400/15 bg-cyan-500/[0.06] px-3 py-2 text-[12px] text-cyan-100/90">
               {t('currentSelection')}<span data-id="create-agent-dialog-agent-type-hint-name" className="font-medium text-cyan-100">{selectedAgent?.label || t('noSelection')}</span>
               {agentTypeLocked ? <span data-id="create-agent-dialog-agent-type-locked" className="ml-1 text-amber-300/75">（知识专员固定类型，不可更改）</span> : null}
-              <span data-id="create-agent-dialog-agent-type-hint-desc" className="ml-1 text-cyan-100/65">{selectedAgent?.description || (agentTypeOptions.length ? t('selectAgentTypeHint') : t('noAgentTypesAvailable'))}</span>
+              <span data-id="create-agent-dialog-agent-type-hint-desc" className="ml-1 text-cyan-100/65">{selectedAgent ? (selectedAgent.description || '') : (mergedAgentTypeOptions.length ? t('selectAgentTypeHint') : t('noAgentTypesAvailable'))}</span>
             </div>
           </div>
 

@@ -161,7 +161,7 @@
   "generalBehaviorDesc": "启动时的生命周期与权限设置。",
   "generalProxyTitle": "代理",
   "generalProxyDesc": "此窗格启动时使用的本地代理。",
-  "customGateway": "使用 本地 网关",
+  "customGateway": "使用本地网关",
   "customGatewayHint": "通过本地网关路由此Agent,可选择不同Provider 和模型",
   "networkProxyTitle": "网络出口代理 (HTTP)",
   "networkProxyDesc": "控制此 Agent 的 HTTP(S) 出口走哪个节点;与下方「本地网关」无关",

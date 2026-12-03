@@ -1177,10 +1177,6 @@ export default function TeamPanel({ paneId, panes = [], bindings = [], statuses 
         onSubmit={createAndBind}
         title={i18n.t('createTitle', { ns: 'teamPanel' })}
         submitLabel={i18n.t('createSubmit', { ns: 'teamPanel' })}
-        emptyTitleOnAgentSelect={i18n.t('createEmptyTitleAgent', { ns: 'teamPanel' })}
-        dialogClassName="w-[960px] max-w-[96vw]"
-        agentTypeGridClassName="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3"
-        masterAgentType={panes.find(p => shortId(p.pane_id) === paneId)?.agent_type}
       />
 
 

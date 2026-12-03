@@ -100,3 +100,30 @@ describe('<CreateAgentDialog /> local gateway toggle', () => {
     })));
   }, 15_000);
 });
+
+describe('<CreateAgentDialog /> agent type options', () => {
+  it('hides the internal progress-helper custom agent but keeps user ones', async () => {
+    api.listCustomAgents.mockResolvedValue({ data: { agents: [
+      { slug: 'progress-helper', name: '进度助手', body: 'x' },
+      { slug: 'sales', name: '销售助手', body: 'y' },
+    ] } });
+    render(<CreateAgentDialog open onClose={vi.fn()} onSubmit={vi.fn()} />);
+    const opts = () => document.querySelector('[data-id="create-agent-dialog-agent-type-options"]')!;
+    await waitFor(() => expect(opts()).toHaveTextContent('销售助手'));
+    expect(opts()).not.toHaveTextContent('进度助手');
+  });
+});
+
+describe('<CreateAgentDialog /> employee name', () => {
+  it('does not derive the name from the agent type and defaults an empty name to the field label', async () => {
+    const onSubmit = vi.fn();
+    render(<CreateAgentDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    const opts = () => document.querySelector('[data-id="create-agent-dialog-agent-type-options"]')!;
+    await waitFor(() => expect(opts()).toBeInTheDocument());
+    const codex = Array.from(opts().querySelectorAll('button, [role="option"], [role="radio"]')).find((n) => n.textContent?.includes('Codex'));
+    fireEvent.click(codex as HTMLElement);
+    expect(screen.getByPlaceholderText('namePlaceholder')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: '创建' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ agent_type: 'codex', title: 'nameLabel' })));
+  });
+});

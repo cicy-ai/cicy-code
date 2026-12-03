@@ -29,6 +29,6 @@
   "networkExampleTitle": "示例：",
   "saveButton": "保存更改",
   "saving": "保存中...",
-  "customGatewayTitle": "使用 本地 网关",
+  "customGatewayTitle": "使用本地网关",
   "customGatewayHint": "通过 cicy AI 网关路由此 agent"
 }
