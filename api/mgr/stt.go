@@ -11,6 +11,7 @@ import (
 	"log"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -214,7 +215,7 @@ func runOpenAICompatibleSTT(w http.ResponseWriter, r *http.Request, audio []byte
 	req.Header.Set("Authorization", "Bearer "+provider.APIKey)
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 
-	client := &http.Client{Timeout: 60 * time.Second}
+	client := sttHTTPClient(provider)
 	resp, err := client.Do(req)
 	if err != nil {
 		log.Printf("[stt] upstream %s error: %v", upstreamURL, err)
@@ -276,6 +277,33 @@ func pickOpenAISTTProvider(defaultKey string) (*providerConfig, bool) {
 		}
 	}
 	return nil, false
+}
+
+// sttHTTPClient is the client for one provider's transcription calls. A
+// provider with egressProxy set (same field the AI gateway honours) is reached
+// through that proxy: OpenAI and Groq both refuse hosts in unsupported
+// regions with a 403, and STT used to go direct regardless of the setting.
+func sttHTTPClient(provider *providerConfig) *http.Client {
+	client := &http.Client{Timeout: 60 * time.Second}
+	if provider == nil {
+		return client
+	}
+	ep := strings.TrimSpace(provider.EgressProxy)
+	if ep == "" {
+		return client
+	}
+	pu, err := url.Parse(ep)
+	if err != nil || pu.Host == "" {
+		log.Printf("[stt] bad egressProxy for provider %s: %v", provider.Key, err)
+		return client
+	}
+	client.Transport = &http.Transport{
+		Proxy:               http.ProxyURL(pu),
+		ForceAttemptHTTP2:   true,
+		TLSHandshakeTimeout: 10 * time.Second,
+		IdleConnTimeout:     90 * time.Second,
+	}
+	return client
 }
 
 func sttUpstreamURL(base string) string {
