@@ -313,6 +313,8 @@ Options:
 	http.HandleFunc("/api/ping", w(handlePing))
 	http.HandleFunc("/api/poll", authM(handlePoll))
 	http.HandleFunc("/api/stt", authM(handleSTT))
+	// Live transcription relay (WebSocket; token in the query like /api/chat/ws).
+	http.HandleFunc("/api/stt/live", handleSTTLive)
 
 	// Auth — local token management
 	http.HandleFunc("/api/auth/verify", w(handleAuthVerify))
